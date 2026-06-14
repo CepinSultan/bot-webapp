@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+  <title>Bot CEK BIO WA</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    :root {
+      --dark: #1a1a2e; --card: #16213e; --text: #ffffff; --sub: #aaaacc;
+    }
+    body { background: var(--dark); color: var(--text); font-family: 'Segoe UI', sans-serif; min-height: 100vh; padding-bottom: 20px; }
+
+    .header { background: linear-gradient(135deg,#0f3460,#16213e); padding: 18px 16px 14px; text-align: center; border-bottom: 2px solid #25D36640; position: sticky; top: 0; z-index: 10; }
+    .header h1 { font-size: 18px; font-weight: 700; color: #25D366; letter-spacing: 1px; }
+    .header p { font-size: 11px; color: var(--sub); margin-top: 3px; }
+    .wa-status { display: inline-flex; align-items: center; gap: 5px; margin-top: 6px; font-size: 11px; background: #ffffff15; padding: 3px 10px; border-radius: 20px; }
+    .dot { width: 7px; height: 7px; border-radius: 50%; background: #25D366; animation: pulse 1.5s infinite; }
+    .dot.off { background: #f44336; animation: none; }
+    @keyframes pulse { 0%,100%{opacity:1}50%{opacity:.3} }
+    @keyframes spin { to{transform:rotate(360deg)} }
+    @keyframes slideUp { from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)} }
+
+    .section-title { font-size: 11px; font-weight: 700; color: var(--sub); letter-spacing: 2px; text-transform: uppercase; padding: 16px 16px 8px; }
+    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 0 12px; }
+    .grid.single { grid-template-columns: 1fr; }
+
+    .btn { border: none; border-radius: 14px; padding: 16px 10px; cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 7px; font-weight: 600; color: #fff; transition: transform .15s,opacity .15s; position: relative; overflow: hidden; text-align: center; min-height: 80px; box-shadow: 0 4px 15px #00000040; }
+    .btn:active { transform: scale(.95); opacity:.9; }
+    .btn .icon { font-size: 26px; }
+    .btn .label { font-size: 12px; font-weight: 700; }
+    .btn .desc { font-size: 10px; opacity:.8; font-weight: 400; }
+
+    .btn-green  { background: linear-gradient(135deg,#25D366,#128C7E); }
+    .btn-blue   { background: linear-gradient(135deg,#2196F3,#1565C0); }
+    .btn-purple { background: linear-gradient(135deg,#9C27B0,#6A1B9A); }
+    .btn-orange { background: linear-gradient(135deg,#FF9800,#E65100); }
+    .btn-red    { background: linear-gradient(135deg,#F44336,#B71C1C); }
+    .btn-teal   { background: linear-gradient(135deg,#009688,#004D40); }
+    .btn-indigo { background: linear-gradient(135deg,#3F51B5,#1A237E); }
+    .btn-pink   { background: linear-gradient(135deg,#E91E63,#880E4F); }
+    .btn-owner  { background: linear-gradient(135deg,#607D8B,#263238); }
+    .btn-gold   { background: linear-gradient(135deg,#FFD700,#FF8C00); color:#1a1a2e; }
+
+    .input-area { display: none; padding: 12px; animation: slideUp .2s ease; }
+    .input-area.active { display: block; }
+    .input-card { background: var(--card); border-radius: 16px; padding: 16px; border: 1px solid #ffffff15; }
+    .input-card h3 { font-size: 14px; margin-bottom: 4px; }
+    .input-card p { font-size: 11px; color: var(--sub); margin-bottom: 12px; }
+
+    textarea, input[type=text] { width:100%; background:#0f3460; border:1.5px solid #ffffff20; border-radius:10px; color:#fff; padding:10px 12px; font-size:13px; resize:none; outline:none; font-family:inherit; transition:border-color .2s; }
+    textarea:focus, input[type=text]:focus { border-color:#25D366; }
+    textarea { height: 100px; }
+
+    .row { display:flex; gap:8px; margin-top:10px; }
+    .btn-send { flex:1; background:linear-gradient(135deg,#25D366,#128C7E); border:none; border-radius:10px; color:#fff; font-size:13px; font-weight:700; padding:11px; cursor:pointer; transition:transform .15s; }
+    .btn-send:active { transform:scale(.96); }
+    .btn-cancel { background:#ffffff15; border:none; border-radius:10px; color:#fff; font-size:13px; font-weight:600; padding:11px 16px; cursor:pointer; }
+
+    .loading { display:none; text-align:center; padding:20px; color:var(--sub); font-size:13px; }
+    .loading.active { display:block; }
+    .spinner { width:30px; height:30px; border:3px solid #ffffff20; border-top-color:#25D366; border-radius:50%; margin:0 auto 10px; animation:spin 1s linear infinite; }
+
+    .toast { position:fixed; bottom:20px; left:50%; transform:translateX(-50%) translateY(80px); background:#1e3a5f; color:#fff; padding:10px 20px; border-radius:20px; font-size:13px; border:1px solid #25D36660; transition:transform .3s; z-index:999; white-space:nowrap; }
+    .toast.show { transform:translateX(-50%) translateY(0); }
+    .divider { height:1px; background:#ffffff10; margin:14px 12px 4px; }
+  </style>
+</head>
+<body>
+
+<div class="header">
+  <h1>🤖 BOT CEK BIO WA</h1>
+  <p>Pilih fitur yang ingin digunakan</p>
+  <div class="wa-status">
+    <div class="dot" id="waDot"></div>
+    <span id="waStatusText">Mengecek koneksi...</span>
+  </div>
+</div>
+
+<div class="section-title">📋 Fitur Utama</div>
+<div class="grid">
+  <button class="btn btn-green" onclick="showInput('cekbio')">
+    <span class="icon">🔍</span><span class="label">Cek Bio</span><span class="desc">Cek bio WA nomor</span>
+  </button>
+  <button class="btn btn-blue" onclick="showInput('cekbiofile')">
+    <span class="icon">📁</span><span class="label">Cek Bio File</span><span class="desc">Upload TXT/CSV/XLSX</span>
+  </button>
+  <button class="btn btn-teal" onclick="showInput('ceknomor')">
+    <span class="icon">📱</span><span class="label">Cek Terdaftar</span><span class="desc">Cek nomor aktif WA</span>
+  </button>
+  <button class="btn btn-indigo" onclick="showInput('cekrange')">
+    <span class="icon">🔢</span><span class="label">Cek Range</span><span class="desc">Cek rentang nomor</span>
+  </button>
+  <button class="btn btn-purple" onclick="showInput('cekrepe')">
+    <span class="icon">💎</span><span class="label">Cek Repe</span><span class="desc">Cek nomor cantik</span>
+  </button>
+  <button class="btn btn-orange" onclick="showInput('banding')">
+    <span class="icon">📧</span><span class="label">Banding WA</span><span class="desc">Auto kirim banding</span>
+  </button>
+</div>
+<div class="grid single" style="padding:10px 12px 0">
+  <button class="btn btn-red" onclick="showInput('fix')">
+    <span class="icon">✉️</span><span class="label">Fix Nomor (Email)</span><span class="desc">Kirim email via template MT aktif</span>
+  </button>
+</div>
+
+<div id="ownerSection" style="display:none">
+  <div class="divider"></div>
+  <div class="section-title">👑 Panel Owner</div>
+  <div class="grid">
+    <button class="btn btn-owner" onclick="sendCmd('getqr')">
+      <span class="icon">⚙️</span><span class="label">QR Code WA</span><span class="desc">Scan untuk connect</span>
+    </button>
+    <button class="btn btn-owner" onclick="showInput('pairing')">
+      <span class="icon">🔗</span><span class="label">Pairing Code</span><span class="desc">Link tanpa scan QR</span>
+    </button>
+  </div>
+  <div class="grid single" style="padding:10px 12px 0">
+    <button class="btn btn-gold" onclick="sendCmd('wastatus')">
+      <span class="icon">📊</span><span class="label">Status WhatsApp</span><span class="desc">Cek koneksi WA bot</span>
+    </button>
+  </div>
+  <div class="grid single" style="padding:10px 12px 0">
+    <button class="btn btn-pink" onclick="sendCmd('listmt')">
+      <span class="icon">📋</span><span class="label">Kelola Template MT</span><span class="desc">Lihat & atur template banding</span>
+    </button>
+  </div>
+</div>
+
+<!-- INPUT AREAS -->
+<div class="input-area" id="input-cekbio">
+  <div class="input-card">
+    <h3>🔍 Cek Bio WhatsApp</h3>
+    <p>Masukkan nomor dipisah spasi atau enter.</p>
+    <textarea id="val-cekbio" placeholder="628123456789&#10;628987654321&#10;..."></textarea>
+    <div class="row">
+      <button class="btn-send" onclick="submitInput('cekbio')">🚀 Cek Sekarang</button>
+      <button class="btn-cancel" onclick="hideInput()">Batal</button>
+    </div>
+  </div>
+</div>
+
+<div class="input-area" id="input-cekbiofile">
+  <div class="input-card">
+    <h3>📁 Cek Bio dari File</h3>
+    <p>Klik tombol di bawah, lalu tutup menu ini dan kirim file TXT/CSV/XLSX ke chat bot.</p>
+    <div class="row">
+      <button class="btn-send" onclick="activateFileMode()">✅ Siap Kirim File</button>
+      <button class="btn-cancel" onclick="hideInput()">Batal</button>
+    </div>
+  </div>
+</div>
+
+<div class="input-area" id="input-ceknomor">
+  <div class="input-card">
+    <h3>📱 Cek Nomor Terdaftar WA</h3>
+    <p>Masukkan nomor dipisah spasi atau enter.</p>
+    <textarea id="val-ceknomor" placeholder="628123456789&#10;628987654321&#10;..."></textarea>
+    <div class="row">
+      <button class="btn-send" onclick="submitInput('ceknomor')">🚀 Cek Sekarang</button>
+      <button class="btn-cancel" onclick="hideInput()">Batal</button>
+    </div>
+  </div>
+</div>
+
+<div class="input-area" id="input-cekrange">
+  <div class="input-card">
+    <h3>🔢 Cek Range Nomor WA</h3>
+    <p>Format: prefix start end — Contoh: 628812345 000 099</p>
+    <input type="text" id="val-cekrange" placeholder="628812345 000 099" />
+    <div class="row">
+      <button class="btn-send" onclick="submitInput('cekrange')">🚀 Cek Sekarang</button>
+      <button class="btn-cancel" onclick="hideInput()">Batal</button>
+    </div>
+  </div>
+</div>
+
+<div class="input-area" id="input-cekrepe">
+  <div class="input-card">
+    <h3>💎 Cek Nomor Cantik / Repe</h3>
+    <p>Masukkan nomor dipisah spasi atau enter.</p>
+    <textarea id="val-cekrepe" placeholder="628123456789&#10;6281111111111&#10;..."></textarea>
+    <div class="row">
+      <button class="btn-send" onclick="submitInput('cekrepe')">🚀 Cek Sekarang</button>
+      <button class="btn-cancel" onclick="hideInput()">Batal</button>
+    </div>
+  </div>
+</div>
+
+<div class="input-area" id="input-banding">
+  <div class="input-card">
+    <h3>📧 Banding WhatsApp</h3>
+    <p>Masukkan nomor yang ingin dibanding.</p>
+    <input type="text" id="val-banding" placeholder="628123456789" />
+    <div class="row">
+      <button class="btn-send" onclick="submitInput('banding')">📤 Kirim Banding</button>
+      <button class="btn-cancel" onclick="hideInput()">Batal</button>
+    </div>
+  </div>
+</div>
+
+<div class="input-area" id="input-fix">
+  <div class="input-card">
+    <h3>✉️ Fix Nomor via Email</h3>
+    <p>Masukkan nomor yang ingin di-fix.</p>
+    <input type="text" id="val-fix" placeholder="628123456789" />
+    <div class="row">
+      <button class="btn-send" onclick="submitInput('fix')">📤 Kirim Email Fix</button>
+      <button class="btn-cancel" onclick="hideInput()">Batal</button>
+    </div>
+  </div>
+</div>
+
+<div class="input-area" id="input-pairing">
+  <div class="input-card">
+    <h3>🔗 Pairing Code WA</h3>
+    <p>Masukkan nomor WhatsApp yang ingin di-pairing.</p>
+    <input type="text" id="val-pairing" placeholder="628123456789" />
+    <div class="row">
+      <button class="btn-send" onclick="submitInput('pairing')">🔗 Dapatkan Kode</button>
+      <button class="btn-cancel" onclick="hideInput()">Batal</button>
+    </div>
+  </div>
+</div>
+
+<div class="loading" id="loading">
+  <div class="spinner"></div>
+  <span id="loadingText">Memproses...</span>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+  const tg = window.Telegram.WebApp;
+  tg.expand();
+  tg.ready();
+
+  const OWNER_ID = 7209825086;
+  const userId = tg.initDataUnsafe?.user?.id;
+
+  if (userId === OWNER_ID) {
+    document.getElementById('ownerSection').style.display = 'block';
+  }
+
+  const waParam = new URLSearchParams(window.location.search).get('wa');
+  const dot = document.getElementById('waDot');
+  const waText = document.getElementById('waStatusText');
+  if (waParam === '1') {
+    dot.classList.remove('off');
+    waText.textContent = 'WhatsApp Terhubung ✓';
+  } else {
+    dot.classList.add('off');
+    waText.textContent = 'WhatsApp Belum Terhubung';
+  }
+
+  let currentInput = null;
+
+  function showInput(type) {
+    hideInput();
+    const el = document.getElementById('input-' + type);
+    if (el) {
+      el.classList.add('active');
+      currentInput = type;
+      setTimeout(() => el.scrollIntoView({ behavior: 'smooth', block: 'center' }), 100);
+    }
+  }
+
+  function hideInput() {
+    document.querySelectorAll('.input-area').forEach(el => el.classList.remove('active'));
+    currentInput = null;
+  }
+
+  function showToast(msg, duration = 2500) {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    setTimeout(() => t.classList.remove('show'), duration);
+  }
+
+  function sendCmd(cmd) {
+    tg.sendData(JSON.stringify({ action: cmd }));
+    showToast('✅ Perintah dikirim!');
+    setTimeout(() => tg.close(), 800);
+  }
+
+  function submitInput(type) {
+    const el = document.getElementById('val-' + type);
+    const value = el ? el.value.trim() : '';
+    if (!value) { showToast('⚠️ Mohon isi data terlebih dahulu!'); return; }
+    tg.sendData(JSON.stringify({ action: type, value: value }));
+    showToast('✅ Data dikirim ke bot!');
+    setTimeout(() => tg.close(), 800);
+  }
+
+  function activateFileMode() {
+    tg.sendData(JSON.stringify({ action: 'cekbiofile' }));
+    showToast('✅ Bot siap terima file!');
+    setTimeout(() => tg.close(), 800);
+  }
+</script>
+</body>
+</html>
